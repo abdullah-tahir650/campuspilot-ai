@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
 router = APIRouter()
-DEMO_FILE = Path(__file__).resolve().parent.parent / "frontend" / "alexa-demo.html"
+DEMO_FILE = Path(__file__).resolve().parent.parent / "Frontend" / "alexa-demo.html"
 
 
 @router.get("/alexa-demo", include_in_schema=False)

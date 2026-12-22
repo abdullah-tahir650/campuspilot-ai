@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · CampusPilot</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100svh;background:#101622;color:#f8fafc;font:16px/1.5 system-ui}
+main{width:min(92%,420px);background:#171f2d;border:1px solid #334155;border-radius:22px;padding:32px}
+h1{margin:0;letter-spacing:-1px}span{color:#5eead4}p{color:#bfcbde}
+input,button{display:block;width:100%;font:inherit;padding:12px;border:1px solid #50647b;border-radius:10px;background:#101622;color:white;margin:6px 0 18px}
+button{cursor:pointer;font-weight:600;margin-bottom:0}button:first-of-type{background:#5eead4;color:#101622;border:none}#error{color:#fda4af}
+</style></head>
+<body><main><h1>Campus<span>Pilot</span></h1><p>Sign in or create your personal study space.</p>
+<p id="error" role="alert"></p>
+<form method="post" action="/login">
+<label>Username<input name="username" required pattern="[A-Za-z0-9_\-]{3,32}" autocomplete="username" placeholder="3–32 letters, numbers, _ or -"></label>
+<label>Password<input name="password" type="password" required minlength="10" maxlength="128" autocomplete="current-password" placeholder="At least 10 characters"></label>
+<button>Sign in</button><button formaction="/register">Create account</button></form>
+<script>
+const messages = new Map([['taken','Username taken. Sign in or choose another name.'],['rules','Check the username and password requirements.'],['invalid','Incorrect username or password.']]);
+document.getElementById('error').textContent = messages.get(new URLSearchParams(location.search).get('error')) || '';
+</script></main></body></html>

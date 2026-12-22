@@ -17,7 +17,7 @@
 <div class="shell">
   <header class="topbar">
     <div class="brand"><div class="brandmark" aria-hidden="true">C</div><div><h1>CampusPilot <span style="color:var(--teal)">Voice</span></h1><p>Student companion · agent demo</p></div></div>
-    <div class="topright"><div class="pill" id="apiStatus"><span class="dot"></span><span>Checking backend…</span></div><div class="pill"><span style="color:var(--teal)">MCP</span><span>Tool-powered</span></div></div>
+    <div class="topright"><div class="pill" id="apiStatus"><span class="dot"></span><span>Checking backend…</span></div><a href="/" style="color:var(--teal)">Dashboard</a></div>
   </header>
   <div class="layout">
     <main class="mainpanel">
@@ -44,7 +44,7 @@
     <aside class="sidepanel">
       <section class="sidesection"><h3>What powers this demo</h3>
         <div class="statusrow"><div class="statusicon">AI</div><div><strong>Natural-language assistant</strong><span>Gemini understands your request and prepares the response.</span></div></div>
-        <div class="statusrow"><div class="statusicon">M</div><div><strong>MCP task tools</strong><span>Task actions go through the Model Context Protocol client and server.</span></div></div>
+        <div class="statusrow"><div class="statusicon">M</div><div><strong>Task tools</strong><span>Tasks are saved in your workspace.</span></div></div>
         <div class="statusrow"><div class="statusicon">DB</div><div><strong>Connected task store</strong><span>Your existing CampusPilot task records remain the source of truth.</span></div></div>
       </section>
       <section class="sidesection"><h3>Try a request</h3><div class="suggestions">
@@ -122,8 +122,8 @@
       const reply = typeof data.reply === 'string' && data.reply.trim() ? data.reply : 'I received your request, but there was no response text.';
       addMessage('assistant', reply); setMode('idle', 'Request complete', 'Your reply is ready.'); speak(reply);
     } catch (error) {
-      const friendly = `I couldn't reach the CampusPilot assistant. ${error.message || 'Check that the backend and MCP server are running.'}`;
-      addMessage('assistant', friendly); setMode('idle', 'Connection needs attention', 'Check the backend terminal and MCP server.'); showToast('Request failed. Check that your backend and MCP server are running.');
+      const friendly = error.message || 'Please try again.';
+      addMessage('assistant', friendly); setMode('idle', 'Connection needs attention', 'Please try again.'); showToast('Request failed.');
     } finally {
       busy = false; sendBtn.disabled = false; sendBtn.textContent = 'Send'; input.focus();
     }

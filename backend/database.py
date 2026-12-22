@@ -1,5 +1,6 @@
 
-import sqlite3
+from backend.storage import connect, URL
+from contextvars import ContextVar
 from pathlib import Path
 
 # Store the database in the main campuspilot-ai folder.
@@ -7,25 +8,32 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "campuspilot.db"
 
 
-def get_connection():
-    """Open a connection to the SQLite database."""
-    connection = sqlite3.connect(DB_PATH)
-    connection.row_factory = sqlite3.Row
-    return connection
+user_db = ContextVar("user_db", default=None)
+
+
+def get_connection(initialize=False):
+    return connect(user_db.get() or (0 if URL else DB_PATH), tasks=True, initialize=initialize)
 
 
 def init_db():
-    """Create the tasks table if it doesn't exist."""
-    with get_connection() as connection:
+    if URL and user_db.get() is not None:
+        # Hosted schemas are created at sign-in.
+        return
+    initialize_tasks()
+
+
+def initialize_tasks():
+    identity = "SERIAL PRIMARY KEY" if URL else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    with get_connection(initialize=True) as connection:
         connection.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS tasks (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {identity},
                 title TEXT NOT NULL,
                 description TEXT DEFAULT '',
                 due_date TEXT DEFAULT '',
                 completed INTEGER DEFAULT 0,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
@@ -42,19 +50,12 @@ def create_task(title, description="", due_date=""):
         cursor = connection.execute(
             """
             INSERT INTO tasks (title, description, due_date)
-            VALUES (?, ?, ?)
+            VALUES (?, ?, ?) RETURNING *
             """,
             (title, description, due_date),
         )
 
-        task_id = cursor.lastrowid
-
-        task = connection.execute(
-            "SELECT * FROM tasks WHERE id = ?",
-            (task_id,),
-        ).fetchone()
-
-        return dict(task)
+        return dict(cursor.fetchone())
 
 
 def list_tasks(include_completed=True):

@@ -9,14 +9,7 @@ from mcp.server.auth.settings import AuthSettings
 from mcp.server.transport_security import TransportSecuritySettings
 
 
-from backend.database import (
-    init_db,
-    create_task as db_create_task,
-    list_tasks as db_list_tasks,
-    complete_task as db_complete_task,
-    reopen_task as db_reopen_task,
-    delete_task as db_delete_task,
-)
+from backend.task_tools import TOOLS, init_db
 
 load_dotenv()
 
@@ -65,62 +58,8 @@ mcp = FastMCP(
     ),
 )
 
-@mcp.tool()
-def list_tasks(include_completed: bool = True) -> dict:
-    """List CampusPilot student tasks."""
-    init_db()
-    tasks = db_list_tasks(include_completed=include_completed)
-    return {"success": True, "count": len(tasks), "tasks": tasks}
-
-
-@mcp.tool()
-def create_task(
-    title: str,
-    description: str = "",
-    due_date: str = "",
-) -> dict:
-    """Create a student task."""
-    init_db()
-    try:
-        task = db_create_task(
-            title=title,
-            description=description,
-            due_date=due_date,
-        )
-        return {"success": True, "task": task}
-    except ValueError as exc:
-        return {"success": False, "error": str(exc)}
-
-
-@mcp.tool()
-def complete_task(task_id: int) -> dict:
-    """Mark a task as completed."""
-    init_db()
-    task = db_complete_task(task_id)
-    if task is None:
-        return {"success": False, "error": f"Task {task_id} was not found."}
-    return {"success": True, "task": task}
-
-
-@mcp.tool()
-def reopen_task(task_id: int) -> dict:
-    """Reopen a completed task."""
-    init_db()
-    task = db_reopen_task(task_id)
-    if task is None:
-        return {"success": False, "error": f"Task {task_id} was not found."}
-    return {"success": True, "task": task}
-
-
-@mcp.tool()
-def delete_task(task_id: int) -> dict:
-    """Permanently delete a task."""
-    init_db()
-    deleted = db_delete_task(task_id)
-    if not deleted:
-        return {"success": False, "error": f"Task {task_id} was not found."}
-    return {"success": True, "message": f"Task {task_id} deleted."}
-
+for tool in TOOLS.values():
+    mcp.tool()(tool)
 
 if __name__ == "__main__":
     init_db()

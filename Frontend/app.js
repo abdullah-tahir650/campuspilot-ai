@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 2. Application state
 
-    const API_BASE_URL = "http://127.0.0.1:8000";
+    const API_BASE_URL = [ "5500", "5501" ].includes(location.port) ? "http://127.0.0.1:8000" : "";
     const TASK_META_PREFIX = "__CAMPUSPILOT_META__:";
 
     let tasks = [];
@@ -863,6 +863,10 @@ async function toggleTask(taskId) {
 
             loadingBubble.textContent =
                 data.reply || "I received an empty response.";
+            await loadTasksFromAPI();
+            renderTasks();
+            updateStatistics();
+            renderStudyPlanner();
 
         } catch (error) {
             console.error(
@@ -871,8 +875,7 @@ async function toggleTask(taskId) {
             );
 
             loadingBubble.textContent =
-                "I couldn't connect to the AI service. " +
-                "Please check that your backend is running and try again.";
+                error.message || "Please try again.";
 
         } finally {
             if (sendButton) {

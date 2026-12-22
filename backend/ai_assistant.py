@@ -5,6 +5,7 @@ from datetime import date
 
 from dotenv import load_dotenv
 from google import genai
+from backend.voice import local_command
 
 
 load_dotenv()
@@ -146,6 +147,7 @@ def _generate_with_retry(client, prompt):
             return client.models.generate_content(
                 model=MODEL,
                 contents=prompt,
+                config={"response_mime_type": "application/json"},
             )
 
         except Exception as error:
@@ -163,10 +165,7 @@ def _generate_with_retry(client, prompt):
 
             # Stop after the final attempt.
             if attempt == max_attempts - 1:
-                raise RuntimeError(
-                    "Gemini is temporarily unavailable after "
-                    "multiple attempts. Please try again shortly."
-                ) from error
+                raise
 
             # Short, bounded waits between retry attempts.
             time.sleep(attempt + 1)
@@ -184,11 +183,11 @@ def ask_ai(
     Classify the student's message and return a structured action.
     """
 
+    command = local_command(message, tasks or [])
+    if command:
+        return command
     if not API_KEY:
-        raise RuntimeError(
-            "GEMINI_API_KEY is missing. "
-            "Check your root .env file."
-        )
+        return {"action": "chat", "reply": "Gemini isn't configured. Try ‘Show my tasks’ or ‘Plan a study session’."}
 
     tasks_context = _task_context(tasks)
 
@@ -246,12 +245,18 @@ Student's message:
 {message}
 """
 
-    client = genai.Client(api_key=API_KEY)
-
-    response = _generate_with_retry(
-        client,
-        prompt,
-    )
+    try:
+        with genai.Client(api_key=API_KEY, http_options={"timeout": 15000}) as client:
+            response = _generate_with_retry(client, prompt)
+    except Exception as exc:
+        code = getattr(exc, "code", None)
+        reason = {
+            400: "Gemini rejected the request. Check the API key and model settings.",
+            403: "Gemini access was denied. Check the API key permissions.",
+            404: "The configured Gemini model is unavailable.",
+            429: "Gemini's usage limit was reached. Please try again later.",
+        }.get(code, "Gemini is temporarily unavailable. Please try again later.")
+        return {"action": "chat", "reply": reason + " Task lists and study sessions still work."}
 
     response_text = getattr(response, "text", None)
 

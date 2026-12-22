@@ -6,6 +6,33 @@ CampusPilot AI helps students organize assignments, track academic progress, and
 
 Built for the **Alexa+ track** of the Build, Ship, Shape: Amazon Developer Hackathon, CampusPilot AI combines a Gemini-powered assistant, a FastAPI backend, SQLite storage, and a self-hosted Model Context Protocol (MCP) server.
 
+## Multi-user website
+
+Use **backend.web:app** for a hosted site. The standalone API and MCP instructions below are for local, single-user development only. Never publish the standalone API or MCP port. The website uses the same task tools directly with a separate PostgreSQL schema per account on Render, or separate SQLite files locally. Existing standalone tasks stay private and are not imported.
+
+### Deploy on Render
+
+1. Use a dedicated Neon Free database with a role allowed to create schemas. Copy its pooled PostgreSQL URL with TLS enabled into Render's secret field for `DATABASE_URL`. Never commit it.
+2. Create a Render Blueprint from the branch containing `render.yaml`. Confirm one Free web service, no disk and no paid add-ons before applying. Keep spending disabled on both providers. Stop if either provider requires a paid upgrade. Free services can sleep and have usage limits.
+3. After the health check succeeds, open the HTTPS address and create an account. Select **Voice** and try all four suggestions. Sign in from a second device to verify persistence.
+
+Gemini is optional and omitted from the blueprint. Only set `GEMINI_API_KEY` and `GEMINI_MODEL` in Render if you have verified your project has no paid billing. Free-form chat then sends task context to Google. Browser voice recognition may send audio to the browser vendor.
+
+Registration is open. Use a unique password. There is no password recovery or email verification. This small deployment uses one server process and in-memory request limits. For broader use, add edge rate limiting, account recovery, backups and monitoring.
+
+### Run the website locally
+
+From the repository root with Python 3.12 on Linux:
+
+```sh
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m unittest -v test_web
+COOKIE_SECURE=0 .venv/bin/python -m uvicorn backend.web:app --host 127.0.0.1 --port 8000
+```
+
+Use port 8000 for both pages and the API. Set `COOKIE_SECURE=0` only for local HTTP. The default data directory is `~/.campuspilot`. Set `DATA_DIR` to override it. Without Gemini, all four Voice suggestion buttons still work.
+
 ## Project Links
 
 - **GitHub Repository:** https://github.com/abdullah-tahir650/campuspilot-ai

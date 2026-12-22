@@ -2,6 +2,8 @@ import asyncio
 import json
 import os
 
+from backend.database import user_db
+from backend.task_tools import TOOLS
 from dotenv import load_dotenv
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
@@ -93,6 +95,10 @@ def call_mcp_tool(
     arguments: dict,
 ) -> dict:
     """Synchronous wrapper for the existing FastAPI chat route."""
+
+    # Hosted accounts must never access the shared standalone MCP database.
+    if user_db.get() is not None:
+        return TOOLS[tool_name](**arguments)
 
     try:
         return asyncio.run(

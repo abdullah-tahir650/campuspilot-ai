@@ -4,3 +4,5 @@ uvicorn[standard]
 python-dotenv
 google-genai
 mcp>=1.28,<2
+psycopg[binary]>=3.2,<4
+python-multipart
